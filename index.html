@@ -18,9 +18,10 @@
       --rule-blue: rgba(96, 140, 190, 0.22);
       --margin-red: rgba(214, 92, 92, 0.35);
       --green: #2e9e4f;
-      --green-soft: rgba(46, 158, 79, 0.16);
+      --green-soft: rgba(46, 158, 79, 0.15);
       --accent: #8c5a2b;
-      --danger: #c44536;
+      --danger: #b83b2d;
+      --danger-soft: rgba(184, 59, 45, 0.12);
     }
 
     * {
@@ -64,8 +65,11 @@
       position: relative;
     }
 
-    /* Top Tabs Bar */
+    /* Sticky Top Tabs Bar */
     .top-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 15;
       display: flex;
       align-items: flex-end;
       gap: 6px;
@@ -240,7 +244,7 @@
     }
 
     .day-cell {
-      min-height: 62px;
+      min-height: 64px;
       border-right: 1px solid var(--paper-border);
       border-bottom: 1px solid var(--paper-border);
       padding: 4px 3px;
@@ -308,10 +312,20 @@
       border-color: rgba(140, 90, 43, 0.3);
     }
 
+    .day-tag.overdue {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(184, 59, 45, 0.35);
+    }
+
     .day-progress {
       font-size: 0.66rem;
       color: var(--ink-muted);
       font-weight: 600;
+    }
+
+    .day-progress.overdue-text {
+      color: var(--danger);
     }
 
     /* Notepad Task Sheet */
@@ -379,7 +393,23 @@
 
     .btn-danger {
       color: var(--danger);
-      border-color: rgba(196, 69, 54, 0.35);
+      border-color: rgba(184, 59, 45, 0.35);
+    }
+
+    .section-divider {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-muted);
+      margin: 6px 0 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-divider.carried-heading {
+      color: var(--danger);
+      margin-top: 0;
     }
 
     .task-list {
@@ -392,10 +422,20 @@
       display: flex;
       align-items: flex-start;
       gap: 10px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-radius: 10px;
-      background: rgba(255, 253, 247, 0.72);
-      border: 1px solid rgba(223, 211, 184, 0.85);
+      background: rgba(255, 253, 247, 0.78);
+      border: 1px solid rgba(223, 211, 184, 0.9);
+    }
+
+    .task-item.carried {
+      border-color: rgba(184, 59, 45, 0.4);
+      background: rgba(255, 248, 244, 0.88);
+    }
+
+    .task-item.carried.done {
+      border-color: rgba(46, 158, 79, 0.35);
+      background: rgba(248, 253, 249, 0.82);
     }
 
     .task-checkbox {
@@ -414,6 +454,10 @@
       font-weight: 900;
       font-size: 0.9rem;
       color: #ffffff;
+    }
+
+    .task-item.carried:not(.done) .task-checkbox {
+      border-color: var(--danger);
     }
 
     .task-item.done .task-checkbox {
@@ -455,6 +499,28 @@
       opacity: 0.7;
     }
 
+    .status-pill {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .status-pill.pending-pill {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(184, 59, 45, 0.28);
+    }
+
+    .status-pill.completed-pill {
+      background: var(--green-soft);
+      color: #1f6d36;
+      border: 1px solid rgba(46, 158, 79, 0.3);
+    }
+
     .task-tools {
       display: flex;
       gap: 4px;
@@ -487,6 +553,7 @@
       display: flex;
       gap: 8px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
     .filter-btn.active {
@@ -713,9 +780,16 @@
             </div>
           </div>
 
-          <div class="settings-group" style="margin-bottom: 0;">
+          <div class="settings-group">
             <h3>Reset</h3>
             <button class="btn btn-danger" id="clearAllDataBtn">Clear All Data</button>
+          </div>
+
+          <div class="settings-group" style="margin-bottom: 0; font-size: 0.85rem; color: var(--ink-muted);">
+            <h3>About</h3>
+            <p><strong>Notepad Calendar</strong> · v1.1</p>
+            <p style="margin-top: 4px;">• Added automatic carry-forward for pending tasks</p>
+            <p>• Added overdue day counters &amp; sticky tabs</p>
           </div>
         </div>
       </section>
@@ -776,9 +850,32 @@
       return `${y}-${m}-${d}`;
     }
 
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
     function parseDateKey(key) {
       const [y, m, d] = key.split("-").map(Number);
       return new Date(y, m - 1, d);
+    }
+
+    function daysBetween(fromKey, toKey) {
+      const [y1, m1, d1] = fromKey.split("-").map(Number);
+      const [y2, m2, d2] = toKey.split("-").map(Number);
+      const t1 = Date.UTC(y1, m1 - 1, d1);
+      const t2 = Date.UTC(y2, m2 - 1, d2);
+      return Math.round((t2 - t1) / 86400000);
+    }
+
+    function formatPendingText(days) {
+      return days === 1 ? "Pending for 1 day" : `Pending for ${days} days`;
+    }
+
+    function formatShortDate(key) {
+      return parseDateKey(key).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric"
+      });
     }
 
     function formatReadableDate(key) {
@@ -803,17 +900,17 @@
           {
             id: tabId,
             name: "My Tasks",
-            days: {} // { "YYYY-MM-DD": { quickChecked: false, tasks: [{ id, title, desc, done }] } }
+            days: {}
           }
         ]
       };
     }
 
     let state = loadState();
-    const today = new Date();
-    let currentYear = today.getFullYear();
-    let currentMonth = today.getMonth();
-    let selectedDateKey = formatDateKey(today);
+    const initToday = new Date();
+    let currentYear = initToday.getFullYear();
+    let currentMonth = initToday.getMonth();
+    let selectedDateKey = formatDateKey(initToday);
     let historyFilter = "all";
     let editingTaskId = null;
     let editingTaskDateKey = null;
@@ -844,6 +941,26 @@
         tab.days[dateKey] = { quickChecked: false, tasks: [] };
       }
       return tab.days[dateKey];
+    }
+
+    function getCarriedForwardItems(tab, todayKey) {
+      const items = [];
+      Object.keys(tab.days)
+        .filter((k) => k < todayKey)
+        .sort((a, b) => a.localeCompare(b))
+        .forEach((origDateKey) => {
+          const tasks = tab.days[origDateKey].tasks || [];
+          tasks.forEach((task) => {
+            if (!task.done || task.completedOn === todayKey) {
+              items.push({
+                task,
+                origDateKey,
+                pendingDays: daysBetween(origDateKey, todayKey)
+              });
+            }
+          });
+        });
+      return items;
     }
 
     function getTabCompletedCount(tab) {
@@ -894,6 +1011,8 @@
 
     function renderCalendar() {
       const tab = getActiveTab();
+      const todayKey = getTodayKey();
+      const carriedForToday = getCarriedForwardItems(tab, todayKey);
       const monthNames = [
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
@@ -908,8 +1027,6 @@
       const firstDay = new Date(currentYear, currentMonth, 1).getDay();
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
       const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
-      const todayKey = formatDateKey(new Date());
-
       const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
 
       for (let i = 0; i < totalCells; i++) {
@@ -931,11 +1048,16 @@
 
         const key = formatDateKey(cellDate);
         const dayData = tab.days[key];
+        const nativeTasks = (dayData && dayData.tasks) ? dayData.tasks : [];
+        const isToday = key === todayKey;
+        const isPast = key < todayKey;
+        const carriedHere = isToday ? carriedForToday : [];
+        const allCellTasks = [...nativeTasks, ...carriedHere.map((c) => c.task)];
 
         const cell = document.createElement("div");
         cell.className = "day-cell";
         if (isOtherMonth) cell.classList.add("other-month");
-        if (key === todayKey) cell.classList.add("today");
+        if (isToday) cell.classList.add("today");
         if (key === selectedDateKey) cell.classList.add("selected");
 
         const numEl = document.createElement("div");
@@ -943,32 +1065,38 @@
         numEl.textContent = cellDate.getDate();
         cell.appendChild(numEl);
 
-        if (dayData) {
-          const tasks = dayData.tasks || [];
-          if (tasks.length > 0) {
-            const doneCount = tasks.filter((t) => t.done).length;
-            const firstTag = document.createElement("div");
-            firstTag.className = "day-tag" + (doneCount < tasks.length ? " pending" : "");
-            firstTag.textContent = tasks[0].title;
-            cell.appendChild(firstTag);
+        if (allCellTasks.length > 0) {
+          const doneCount = allCellTasks.filter((t) => t.done).length;
+          const hasOverdueCarried = carriedHere.some((c) => !c.task.done);
+          const hasPastUnfinished = isPast && doneCount < allCellTasks.length;
 
-            if (doneCount === tasks.length) {
-              const check = document.createElement("div");
-              check.className = "day-check";
-              check.textContent = "✓";
-              cell.appendChild(check);
-            } else {
-              const prog = document.createElement("div");
-              prog.className = "day-progress";
-              prog.textContent = `${doneCount}/${tasks.length}`;
-              cell.appendChild(prog);
-            }
-          } else if (dayData.quickChecked) {
+          const displayTask = allCellTasks.find((t) => !t.done) || allCellTasks[0];
+          const firstTag = document.createElement("div");
+          firstTag.className = "day-tag";
+          if (hasPastUnfinished || hasOverdueCarried) {
+            firstTag.classList.add("overdue");
+          } else if (doneCount < allCellTasks.length) {
+            firstTag.classList.add("pending");
+          }
+          firstTag.textContent = displayTask.title;
+          cell.appendChild(firstTag);
+
+          if (doneCount === allCellTasks.length) {
             const check = document.createElement("div");
             check.className = "day-check";
             check.textContent = "✓";
             cell.appendChild(check);
+          } else {
+            const prog = document.createElement("div");
+            prog.className = "day-progress" + ((hasPastUnfinished || hasOverdueCarried) ? " overdue-text" : "");
+            prog.textContent = `${doneCount}/${allCellTasks.length}`;
+            cell.appendChild(prog);
           }
+        } else if (dayData && dayData.quickChecked) {
+          const check = document.createElement("div");
+          check.className = "day-check";
+          check.textContent = "✓";
+          cell.appendChild(check);
         }
 
         cell.addEventListener("click", () => {
@@ -985,9 +1113,18 @@
       }
     }
 
-    function createTaskElement(task, dateKey, showDate = false) {
+    function createTaskElement(task, origDateKey, options = {}) {
+      const {
+        showDate = false,
+        isCarried = false,
+        completionDateContext = origDateKey
+      } = options;
+
+      const todayKey = getTodayKey();
+      const pendingDays = origDateKey < todayKey ? daysBetween(origDateKey, todayKey) : 0;
+
       const item = document.createElement("div");
-      item.className = "task-item" + (task.done ? " done" : "");
+      item.className = "task-item" + (task.done ? " done" : "") + (isCarried ? " carried" : "");
 
       const checkbox = document.createElement("button");
       checkbox.className = "task-checkbox";
@@ -1000,7 +1137,7 @@
       if (showDate) {
         const dateBadge = document.createElement("div");
         dateBadge.className = "history-date-badge";
-        dateBadge.textContent = formatReadableDate(dateKey);
+        dateBadge.textContent = formatReadableDate(origDateKey);
         body.appendChild(dateBadge);
       }
 
@@ -1016,8 +1153,28 @@
         body.appendChild(desc);
       }
 
+      if (!task.done && pendingDays > 0) {
+        const pill = document.createElement("div");
+        pill.className = "status-pill pending-pill";
+        pill.textContent = isCarried
+          ? `${formatPendingText(pendingDays)} · from ${formatShortDate(origDateKey)}`
+          : formatPendingText(pendingDays);
+        body.appendChild(pill);
+      } else if (task.done && isCarried) {
+        const pill = document.createElement("div");
+        pill.className = "status-pill completed-pill";
+        pill.textContent = `Completed today · from ${formatShortDate(origDateKey)}`;
+        body.appendChild(pill);
+      } else if (task.done && task.completedOn && task.completedOn !== origDateKey) {
+        const pill = document.createElement("div");
+        pill.className = "status-pill completed-pill";
+        pill.textContent = `Completed on ${formatShortDate(task.completedOn)}`;
+        body.appendChild(pill);
+      }
+
       const toggleTask = () => {
         task.done = !task.done;
+        task.completedOn = task.done ? completionDateContext : null;
         saveState();
         renderAll();
       };
@@ -1034,7 +1191,7 @@
       editBtn.title = "Edit";
       editBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        openTaskModal(task, dateKey);
+        openTaskModal(task, origDateKey);
       });
 
       const delBtn = document.createElement("button");
@@ -1044,7 +1201,7 @@
       delBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         const tab = getActiveTab();
-        const day = tab.days[dateKey];
+        const day = tab.days[origDateKey];
         if (!day) return;
         day.tasks = day.tasks.filter((t) => t.id !== task.id);
         saveState();
@@ -1062,20 +1219,23 @@
 
     function renderDayPanel() {
       const tab = getActiveTab();
+      const todayKey = getTodayKey();
       const day = getDayData(tab, selectedDateKey);
+      const isToday = selectedDateKey === todayKey;
+      const carriedItems = isToday ? getCarriedForwardItems(tab, todayKey) : [];
 
       document.getElementById("selectedDateTitle").textContent = formatReadableDate(selectedDateKey);
 
+      const hasAnyTasks = day.tasks.length > 0 || carriedItems.length > 0;
       const quickBtn = document.getElementById("quickCheckDayBtn");
-      const hasTasks = day.tasks.length > 0;
-      quickBtn.style.display = hasTasks ? "none" : "inline-block";
+      quickBtn.style.display = hasAnyTasks ? "none" : "inline-block";
       quickBtn.classList.toggle("checked", Boolean(day.quickChecked));
       quickBtn.textContent = day.quickChecked ? "✓ Checked" : "✓ Check Day";
 
       const list = document.getElementById("dayTaskList");
       list.innerHTML = "";
 
-      if (!hasTasks) {
+      if (!hasAnyTasks) {
         const msg = document.createElement("div");
         msg.className = "empty-note";
         msg.textContent = day.quickChecked
@@ -1085,13 +1245,43 @@
         return;
       }
 
-      day.tasks.forEach((task) => {
-        list.appendChild(createTaskElement(task, selectedDateKey, false));
-      });
+      if (carriedItems.length > 0) {
+        const pendingCarriedCount = carriedItems.filter((c) => !c.task.done).length;
+        const header = document.createElement("div");
+        header.className = "section-divider carried-heading";
+        header.textContent = pendingCarriedCount > 0
+          ? `Carried Forward (${pendingCarriedCount} pending)`
+          : "Carried Forward (Cleared today ✓)";
+        list.appendChild(header);
+
+        carriedItems.forEach(({ task, origDateKey }) => {
+          list.appendChild(createTaskElement(task, origDateKey, {
+            isCarried: true,
+            completionDateContext: todayKey
+          }));
+        });
+      }
+
+      if (day.tasks.length > 0) {
+        if (carriedItems.length > 0) {
+          const todayHeader = document.createElement("div");
+          todayHeader.className = "section-divider";
+          todayHeader.textContent = "Today's Tasks";
+          list.appendChild(todayHeader);
+        }
+
+        day.tasks.forEach((task) => {
+          list.appendChild(createTaskElement(task, selectedDateKey, {
+            isCarried: false,
+            completionDateContext: selectedDateKey
+          }));
+        });
+      }
     }
 
     function renderHistory() {
       const tab = getActiveTab();
+      const todayKey = getTodayKey();
       const list = document.getElementById("historyList");
       list.innerHTML = "";
 
@@ -1116,7 +1306,11 @@
       }
 
       entries.forEach(({ task, dateKey }) => {
-        list.appendChild(createTaskElement(task, dateKey, true));
+        list.appendChild(createTaskElement(task, dateKey, {
+          showDate: true,
+          isCarried: false,
+          completionDateContext: todayKey
+        }));
       });
     }
 
@@ -1169,7 +1363,6 @@
       renderSettings();
     }
 
-    // Task Modal Controls
     const taskModal = document.getElementById("taskModal");
     const taskTitleInput = document.getElementById("taskTitleInput");
     const taskDescInput = document.getElementById("taskDescInput");
@@ -1215,7 +1408,8 @@
           id: createId(),
           title,
           desc,
-          done: false
+          done: false,
+          completedOn: null
         });
       }
 
@@ -1224,7 +1418,6 @@
       renderAll();
     });
 
-    // Tab Modal Controls
     const tabModal = document.getElementById("tabModal");
     const tabNameInput = document.getElementById("tabNameInput");
 
@@ -1263,7 +1456,6 @@
       renderAll();
     });
 
-    // Calendar Navigation & Quick Check
     document.getElementById("prevMonthBtn").addEventListener("click", () => {
       currentMonth--;
       if (currentMonth < 0) { currentMonth = 11; currentYear--; }
@@ -1293,7 +1485,6 @@
       renderAll();
     });
 
-    // Bottom Navigation
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.view;
@@ -1305,7 +1496,6 @@
       });
     });
 
-    // History Filters
     document.querySelectorAll(".filter-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         historyFilter = btn.dataset.filter;
@@ -1315,7 +1505,6 @@
       });
     });
 
-    // Export / Import / Clear
     document.getElementById("exportDataBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
