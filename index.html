@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f5eedc" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Notepad Calendar</title>
+  <style>
+    :root {
+      --paper: #fbf6e9;
+      --paper-dark: #f2e9d5;
+      --paper-border: #dfd3b8;
+      --ink: #2c241b;
+      --ink-muted: #786b59;
+      --rule-blue: rgba(96, 140, 190, 0.22);
+      --margin-red: rgba(214, 92, 92, 0.35);
+      --green: #2e9e4f;
+      --green-soft: rgba(46, 158, 79, 0.16);
+      --accent: #8c5a2b;
+      --danger: #c44536;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #e9dfc8;
+      color: var(--ink);
+      font-family: "Georgia", "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
+      font-style: italic;
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      font-style: italic;
+      color: inherit;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--paper);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        var(--rule-blue) 27px,
+        var(--rule-blue) 28px
+      );
+      box-shadow: 0 0 30px rgba(44, 36, 27, 0.14);
+      position: relative;
+    }
+
+    /* Top Tabs Bar */
+    .top-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 12px 12px 0;
+      background: var(--paper-dark);
+      border-bottom: 1.5px solid var(--paper-border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .top-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border: 1.5px solid transparent;
+      border-bottom: none;
+      border-radius: 12px 12px 0 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tab-btn.active {
+      background: var(--paper);
+      color: var(--ink);
+      border-color: var(--paper-border);
+      margin-bottom: -1.5px;
+      padding-bottom: 10.5px;
+    }
+
+    .tab-badge {
+      background: rgba(140, 90, 43, 0.15);
+      color: var(--ink);
+      font-size: 0.78rem;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .add-tab-btn {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 4px;
+      border: 1.5px dashed var(--paper-border);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 1.3rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .add-tab-btn:active {
+      background: rgba(140, 90, 43, 0.1);
+    }
+
+    /* Main Scroll Area */
+    .main {
+      flex: 1;
+      padding: 14px 12px 86px;
+      overflow-y: auto;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Calendar Header */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--paper-border);
+      background: rgba(255, 252, 244, 0.85);
+      color: var(--ink);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .month-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      min-width: 145px;
+      text-align: center;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .all-time {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+
+    .all-time strong {
+      font-size: 1.35rem;
+      color: var(--ink);
+    }
+
+    .small-pill-btn {
+      border: 1px solid var(--paper-border);
+      background: rgba(255, 252, 244, 0.9);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* Calendar Grid */
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid var(--paper-border);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-left: 1px solid var(--paper-border);
+      border-top: 1px solid var(--paper-border);
+      background: rgba(255, 252, 244, 0.45);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .day-cell {
+      min-height: 62px;
+      border-right: 1px solid var(--paper-border);
+      border-bottom: 1px solid var(--paper-border);
+      padding: 4px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.12s ease;
+    }
+
+    .day-cell.other-month {
+      opacity: 0.38;
+    }
+
+    .day-cell.today .day-num {
+      background: var(--accent);
+      color: #fffaf0;
+      border-radius: 999px;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .day-cell.selected {
+      background: rgba(140, 90, 43, 0.14);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    .day-num {
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .day-check {
+      color: var(--green);
+      font-size: 1.35rem;
+      font-weight: 900;
+      line-height: 1;
+      font-style: normal;
+    }
+
+    .day-tag {
+      width: 100%;
+      background: var(--green-soft);
+      color: #1f6d36;
+      border: 1px solid rgba(46, 158, 79, 0.35);
+      border-radius: 4px;
+      font-size: 0.65rem;
+      padding: 1px 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    .day-tag.pending {
+      background: rgba(140, 90, 43, 0.14);
+      color: #6b421c;
+      border-color: rgba(140, 90, 43, 0.3);
+    }
+
+    .day-progress {
+      font-size: 0.66rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    /* Notepad Task Sheet */
+    .notepad-card {
+      margin-top: 16px;
+      border: 1.5px solid var(--paper-border);
+      border-radius: 14px;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(90deg, transparent 28px, var(--margin-red) 28px, var(--margin-red) 29.5px, transparent 29.5px),
+        repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, var(--rule-blue) 27px, var(--rule-blue) 28px);
+      padding: 14px 14px 16px 38px;
+      box-shadow: 0 4px 12px rgba(44, 36, 27, 0.06);
+    }
+
+    .notepad-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--paper-border);
+    }
+
+    .selected-date-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .day-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--paper-border);
+      background: rgba(255, 252, 244, 0.95);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fffaf0;
+      border-color: var(--accent);
+    }
+
+    .btn-check {
+      background: var(--green-soft);
+      color: #1f6d36;
+      border-color: rgba(46, 158, 79, 0.4);
+    }
+
+    .btn-check.checked {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(196, 69, 54, 0.35);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 253, 247, 0.72);
+      border: 1px solid rgba(223, 211, 184, 0.85);
+    }
+
+    .task-checkbox {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      border: 2px solid var(--accent);
+      border-radius: 6px;
+      background: #fffdf7;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-style: normal;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #ffffff;
+    }
+
+    .task-item.done .task-checkbox {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .task-body {
+      flex: 1;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      text-decoration-thickness: 1.8px;
+      text-decoration-color: var(--ink-muted);
+      color: var(--ink-muted);
+    }
+
+    .task-desc {
+      margin-top: 4px;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-desc {
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .task-tools {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-style: normal;
+    }
+
+    .mini-btn:active {
+      background: rgba(140, 90, 43, 0.12);
+    }
+
+    .empty-note {
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+      padding: 12px 0 6px;
+    }
+
+    /* History & Settings */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: #fffaf0;
+      border-color: var(--accent);
+    }
+
+    .history-date-badge {
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+
+    .settings-group {
+      margin-bottom: 18px;
+    }
+
+    .settings-group h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--paper-border);
+      padding-bottom: 4px;
+    }
+
+    .manage-tab-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: rgba(255, 253, 247, 0.75);
+      border: 1px solid var(--paper-border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--paper-dark);
+      border-top: 1.5px solid var(--paper-border);
+      padding: 6px 0 8px;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .nav-btn span.nav-icon {
+      font-size: 1.2rem;
+      font-style: normal;
+    }
+
+    .nav-btn.active {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 36, 27, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--paper);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        var(--rule-blue) 27px,
+        var(--rule-blue) 28px
+      );
+      border: 1.5px solid var(--paper-border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal h3 {
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+
+    .input, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--paper-border);
+      border-radius: 10px;
+      background: rgba(255, 253, 247, 0.92);
+      font-size: 0.98rem;
+      outline: none;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Tabs -->
+    <div class="top-tabs" id="topTabs"></div>
+
+    <!-- Main Content -->
+    <div class="main">
+      <!-- Calendar View -->
+      <section class="view active" id="viewCalendar">
+        <div class="cal-header">
+          <div class="month-nav">
+            <button class="icon-btn" id="prevMonthBtn" aria-label="Previous Month">‹</button>
+            <div class="month-title" id="monthYearLabel"></div>
+            <button class="icon-btn" id="nextMonthBtn" aria-label="Next Month">›</button>
+          </div>
+          <div class="header-right">
+            <button class="small-pill-btn" id="todayBtn">Today</button>
+            <div class="all-time">
+              <span>All Time</span>
+              <strong id="allTimeCount">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="weekdays">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+
+        <!-- Selected Day Notepad -->
+        <div class="notepad-card">
+          <div class="notepad-header">
+            <div class="selected-date-title" id="selectedDateTitle"></div>
+            <div class="day-actions">
+              <button class="btn btn-check" id="quickCheckDayBtn">✓ Check Day</button>
+              <button class="btn btn-primary" id="openAddTaskBtn">+ Add Task</button>
+            </div>
+          </div>
+          <div class="task-list" id="dayTaskList"></div>
+        </div>
+      </section>
+
+      <!-- History View -->
+      <section class="view" id="viewHistory">
+        <div class="notepad-card" style="margin-top: 0;">
+          <div class="notepad-header">
+            <div class="selected-date-title">All Tasks &amp; Notes</div>
+          </div>
+          <div class="filter-row">
+            <button class="btn filter-btn active" data-filter="all">All</button>
+            <button class="btn filter-btn" data-filter="pending">Pending</button>
+            <button class="btn filter-btn" data-filter="done">Completed</button>
+          </div>
+          <div class="task-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- Settings / Backup View -->
+      <section class="view" id="viewSettings">
+        <div class="notepad-card" style="margin-top: 0;">
+          <div class="settings-group">
+            <h3>Manage Tabs</h3>
+            <div id="manageTabsList"></div>
+          </div>
+
+          <div class="settings-group">
+            <h3>Backup &amp; Restore</h3>
+            <p class="empty-note" style="padding-top: 0; margin-bottom: 10px;">
+              Your tasks are saved locally on this device. Export a backup anytime.
+            </p>
+            <div class="day-actions">
+              <button class="btn btn-primary" id="exportDataBtn">Export Backup (.json)</button>
+              <label class="btn" style="display:inline-flex; align-items:center;">
+                Import Backup
+                <input type="file" id="importDataInput" accept=".json" style="display:none;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-group" style="margin-bottom: 0;">
+            <h3>Reset</h3>
+            <button class="btn btn-danger" id="clearAllDataBtn">Clear All Data</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="calendar">
+        <span class="nav-icon">📅</span>
+        <span>Calendar</span>
+      </button>
+      <button class="nav-btn" data-view="history">
+        <span class="nav-icon">📝</span>
+        <span>History</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <h3 id="taskModalTitle">New Task</h3>
+      <label class="field-label" for="taskTitleInput">Task</label>
+      <input class="input" id="taskTitleInput" type="text" placeholder="e.g., Pay electricity bill" />
+      <label class="field-label" for="taskDescInput">Description (optional)</label>
+      <textarea class="textarea" id="taskDescInput" placeholder="Write details, notes, or reminders..."></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="cancelTaskBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveTaskBtn">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Rename Tab Modal -->
+  <div class="modal-backdrop" id="tabModal">
+    <div class="modal">
+      <h3 id="tabModalTitle">New Tab</h3>
+      <label class="field-label" for="tabNameInput">Tab Name</label>
+      <input class="input" id="tabNameInput" type="text" placeholder="e.g., Personal, Work, Routine" />
+      <div class="modal-actions">
+        <button class="btn" id="cancelTabBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveTabBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "notepad_calendar_app_v1";
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatReadableDate(key) {
+      const d = parseDateKey(key);
+      return d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    function createId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function defaultState() {
+      const tabId = createId();
+      return {
+        activeTabId: tabId,
+        tabs: [
+          {
+            id: tabId,
+            name: "My Tasks",
+            days: {} // { "YYYY-MM-DD": { quickChecked: false, tasks: [{ id, title, desc, done }] } }
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    const today = new Date();
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth();
+    let selectedDateKey = formatDateKey(today);
+    let historyFilter = "all";
+    let editingTaskId = null;
+    let editingTaskDateKey = null;
+    let editingTabId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.tabs || !parsed.tabs.length) return defaultState();
+        return parsed;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getActiveTab() {
+      return state.tabs.find((t) => t.id === state.activeTabId) || state.tabs[0];
+    }
+
+    function getDayData(tab, dateKey) {
+      if (!tab.days[dateKey]) {
+        tab.days[dateKey] = { quickChecked: false, tasks: [] };
+      }
+      return tab.days[dateKey];
+    }
+
+    function getTabCompletedCount(tab) {
+      let count = 0;
+      for (const dateKey of Object.keys(tab.days)) {
+        const day = tab.days[dateKey];
+        if (day.tasks && day.tasks.length > 0) {
+          count += day.tasks.filter((t) => t.done).length;
+        } else if (day.quickChecked) {
+          count += 1;
+        }
+      }
+      return count;
+    }
+
+    function renderTopTabs() {
+      const container = document.getElementById("topTabs");
+      container.innerHTML = "";
+
+      state.tabs.forEach((tab) => {
+        const btn = document.createElement("button");
+        btn.className = "tab-btn" + (tab.id === state.activeTabId ? " active" : "");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = tab.name;
+
+        const badge = document.createElement("span");
+        badge.className = "tab-badge";
+        badge.textContent = getTabCompletedCount(tab);
+
+        btn.appendChild(nameSpan);
+        btn.appendChild(badge);
+        btn.addEventListener("click", () => {
+          state.activeTabId = tab.id;
+          saveState();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+
+      const addBtn = document.createElement("button");
+      addBtn.className = "add-tab-btn";
+      addBtn.textContent = "+";
+      addBtn.title = "Add Tab";
+      addBtn.addEventListener("click", () => openTabModal(null));
+      container.appendChild(addBtn);
+    }
+
+    function renderCalendar() {
+      const tab = getActiveTab();
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+
+      document.getElementById("monthYearLabel").textContent = `${monthNames[currentMonth]} ${currentYear}`;
+      document.getElementById("allTimeCount").textContent = getTabCompletedCount(tab);
+
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+      const todayKey = formatDateKey(new Date());
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isOtherMonth = false;
+
+        if (i < firstDay) {
+          const dayNum = prevMonthDays - firstDay + 1 + i;
+          cellDate = new Date(currentYear, currentMonth - 1, dayNum);
+          isOtherMonth = true;
+        } else if (i >= firstDay + daysInMonth) {
+          const dayNum = i - (firstDay + daysInMonth) + 1;
+          cellDate = new Date(currentYear, currentMonth + 1, dayNum);
+          isOtherMonth = true;
+        } else {
+          const dayNum = i - firstDay + 1;
+          cellDate = new Date(currentYear, currentMonth, dayNum);
+        }
+
+        const key = formatDateKey(cellDate);
+        const dayData = tab.days[key];
+
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+        if (isOtherMonth) cell.classList.add("other-month");
+        if (key === todayKey) cell.classList.add("today");
+        if (key === selectedDateKey) cell.classList.add("selected");
+
+        const numEl = document.createElement("div");
+        numEl.className = "day-num";
+        numEl.textContent = cellDate.getDate();
+        cell.appendChild(numEl);
+
+        if (dayData) {
+          const tasks = dayData.tasks || [];
+          if (tasks.length > 0) {
+            const doneCount = tasks.filter((t) => t.done).length;
+            const firstTag = document.createElement("div");
+            firstTag.className = "day-tag" + (doneCount < tasks.length ? " pending" : "");
+            firstTag.textContent = tasks[0].title;
+            cell.appendChild(firstTag);
+
+            if (doneCount === tasks.length) {
+              const check = document.createElement("div");
+              check.className = "day-check";
+              check.textContent = "✓";
+              cell.appendChild(check);
+            } else {
+              const prog = document.createElement("div");
+              prog.className = "day-progress";
+              prog.textContent = `${doneCount}/${tasks.length}`;
+              cell.appendChild(prog);
+            }
+          } else if (dayData.quickChecked) {
+            const check = document.createElement("div");
+            check.className = "day-check";
+            check.textContent = "✓";
+            cell.appendChild(check);
+          }
+        }
+
+        cell.addEventListener("click", () => {
+          selectedDateKey = key;
+          if (isOtherMonth) {
+            currentYear = cellDate.getFullYear();
+            currentMonth = cellDate.getMonth();
+          }
+          renderCalendar();
+          renderDayPanel();
+        });
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function createTaskElement(task, dateKey, showDate = false) {
+      const item = document.createElement("div");
+      item.className = "task-item" + (task.done ? " done" : "");
+
+      const checkbox = document.createElement("button");
+      checkbox.className = "task-checkbox";
+      checkbox.textContent = task.done ? "✓" : "";
+      checkbox.setAttribute("aria-label", "Toggle complete");
+
+      const body = document.createElement("div");
+      body.className = "task-body";
+
+      if (showDate) {
+        const dateBadge = document.createElement("div");
+        dateBadge.className = "history-date-badge";
+        dateBadge.textContent = formatReadableDate(dateKey);
+        body.appendChild(dateBadge);
+      }
+
+      const title = document.createElement("div");
+      title.className = "task-title";
+      title.textContent = task.title;
+      body.appendChild(title);
+
+      if (task.desc && task.desc.trim()) {
+        const desc = document.createElement("div");
+        desc.className = "task-desc";
+        desc.textContent = task.desc;
+        body.appendChild(desc);
+      }
+
+      const toggleTask = () => {
+        task.done = !task.done;
+        saveState();
+        renderAll();
+      };
+
+      checkbox.addEventListener("click", toggleTask);
+      body.addEventListener("click", toggleTask);
+
+      const tools = document.createElement("div");
+      tools.className = "task-tools";
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "mini-btn";
+      editBtn.textContent = "✎";
+      editBtn.title = "Edit";
+      editBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openTaskModal(task, dateKey);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "mini-btn";
+      delBtn.textContent = "✕";
+      delBtn.title = "Delete";
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const tab = getActiveTab();
+        const day = tab.days[dateKey];
+        if (!day) return;
+        day.tasks = day.tasks.filter((t) => t.id !== task.id);
+        saveState();
+        renderAll();
+      });
+
+      tools.appendChild(editBtn);
+      tools.appendChild(delBtn);
+
+      item.appendChild(checkbox);
+      item.appendChild(body);
+      item.appendChild(tools);
+      return item;
+    }
+
+    function renderDayPanel() {
+      const tab = getActiveTab();
+      const day = getDayData(tab, selectedDateKey);
+
+      document.getElementById("selectedDateTitle").textContent = formatReadableDate(selectedDateKey);
+
+      const quickBtn = document.getElementById("quickCheckDayBtn");
+      const hasTasks = day.tasks.length > 0;
+      quickBtn.style.display = hasTasks ? "none" : "inline-block";
+      quickBtn.classList.toggle("checked", Boolean(day.quickChecked));
+      quickBtn.textContent = day.quickChecked ? "✓ Checked" : "✓ Check Day";
+
+      const list = document.getElementById("dayTaskList");
+      list.innerHTML = "";
+
+      if (!hasTasks) {
+        const msg = document.createElement("div");
+        msg.className = "empty-note";
+        msg.textContent = day.quickChecked
+          ? "Day marked complete. Tap '+ Add Task' to add notes or tasks."
+          : "No tasks written for this day yet.";
+        list.appendChild(msg);
+        return;
+      }
+
+      day.tasks.forEach((task) => {
+        list.appendChild(createTaskElement(task, selectedDateKey, false));
+      });
+    }
+
+    function renderHistory() {
+      const tab = getActiveTab();
+      const list = document.getElementById("historyList");
+      list.innerHTML = "";
+
+      const entries = [];
+      Object.keys(tab.days)
+        .sort((a, b) => b.localeCompare(a))
+        .forEach((dateKey) => {
+          const day = tab.days[dateKey];
+          (day.tasks || []).forEach((task) => {
+            if (historyFilter === "pending" && task.done) return;
+            if (historyFilter === "done" && !task.done) return;
+            entries.push({ task, dateKey });
+          });
+        });
+
+      if (entries.length === 0) {
+        const msg = document.createElement("div");
+        msg.className = "empty-note";
+        msg.textContent = "No matching tasks found in this tab.";
+        list.appendChild(msg);
+        return;
+      }
+
+      entries.forEach(({ task, dateKey }) => {
+        list.appendChild(createTaskElement(task, dateKey, true));
+      });
+    }
+
+    function renderSettings() {
+      const list = document.getElementById("manageTabsList");
+      list.innerHTML = "";
+
+      state.tabs.forEach((tab) => {
+        const row = document.createElement("div");
+        row.className = "manage-tab-row";
+
+        const label = document.createElement("span");
+        label.textContent = `${tab.name} (${getTabCompletedCount(tab)})`;
+
+        const actions = document.createElement("div");
+        actions.className = "day-actions";
+
+        const renameBtn = document.createElement("button");
+        renameBtn.className = "btn";
+        renameBtn.textContent = "Rename";
+        renameBtn.addEventListener("click", () => openTabModal(tab));
+
+        actions.appendChild(renameBtn);
+
+        if (state.tabs.length > 1) {
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger";
+          delBtn.textContent = "Delete";
+          delBtn.addEventListener("click", () => {
+            if (!confirm(`Delete tab "${tab.name}" and all its tasks?`)) return;
+            state.tabs = state.tabs.filter((t) => t.id !== tab.id);
+            if (state.activeTabId === tab.id) state.activeTabId = state.tabs[0].id;
+            saveState();
+            renderAll();
+          });
+          actions.appendChild(delBtn);
+        }
+
+        row.appendChild(label);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderTopTabs();
+      renderCalendar();
+      renderDayPanel();
+      renderHistory();
+      renderSettings();
+    }
+
+    // Task Modal Controls
+    const taskModal = document.getElementById("taskModal");
+    const taskTitleInput = document.getElementById("taskTitleInput");
+    const taskDescInput = document.getElementById("taskDescInput");
+
+    function openTaskModal(task = null, dateKey = selectedDateKey) {
+      editingTaskId = task ? task.id : null;
+      editingTaskDateKey = dateKey;
+      document.getElementById("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
+      taskTitleInput.value = task ? task.title : "";
+      taskDescInput.value = task ? (task.desc || "") : "";
+      taskModal.classList.add("open");
+      setTimeout(() => taskTitleInput.focus(), 50);
+    }
+
+    function closeTaskModal() {
+      taskModal.classList.remove("open");
+      editingTaskId = null;
+    }
+
+    document.getElementById("openAddTaskBtn").addEventListener("click", () => openTaskModal(null, selectedDateKey));
+    document.getElementById("cancelTaskBtn").addEventListener("click", closeTaskModal);
+    taskModal.addEventListener("click", (e) => { if (e.target === taskModal) closeTaskModal(); });
+
+    document.getElementById("saveTaskBtn").addEventListener("click", () => {
+      const title = taskTitleInput.value.trim();
+      const desc = taskDescInput.value.trim();
+      if (!title) {
+        taskTitleInput.focus();
+        return;
+      }
+
+      const tab = getActiveTab();
+      const day = getDayData(tab, editingTaskDateKey);
+
+      if (editingTaskId) {
+        const existing = day.tasks.find((t) => t.id === editingTaskId);
+        if (existing) {
+          existing.title = title;
+          existing.desc = desc;
+        }
+      } else {
+        day.tasks.push({
+          id: createId(),
+          title,
+          desc,
+          done: false
+        });
+      }
+
+      saveState();
+      closeTaskModal();
+      renderAll();
+    });
+
+    // Tab Modal Controls
+    const tabModal = document.getElementById("tabModal");
+    const tabNameInput = document.getElementById("tabNameInput");
+
+    function openTabModal(tab = null) {
+      editingTabId = tab ? tab.id : null;
+      document.getElementById("tabModalTitle").textContent = tab ? "Rename Tab" : "New Tab";
+      tabNameInput.value = tab ? tab.name : "";
+      tabModal.classList.add("open");
+      setTimeout(() => tabNameInput.focus(), 50);
+    }
+
+    function closeTabModal() {
+      tabModal.classList.remove("open");
+      editingTabId = null;
+    }
+
+    document.getElementById("cancelTabBtn").addEventListener("click", closeTabModal);
+    tabModal.addEventListener("click", (e) => { if (e.target === tabModal) closeTabModal(); });
+
+    document.getElementById("saveTabBtn").addEventListener("click", () => {
+      const name = tabNameInput.value.trim();
+      if (!name) {
+        tabNameInput.focus();
+        return;
+      }
+      if (editingTabId) {
+        const tab = state.tabs.find((t) => t.id === editingTabId);
+        if (tab) tab.name = name;
+      } else {
+        const newTab = { id: createId(), name, days: {} };
+        state.tabs.push(newTab);
+        state.activeTabId = newTab.id;
+      }
+      saveState();
+      closeTabModal();
+      renderAll();
+    });
+
+    // Calendar Navigation & Quick Check
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderCalendar();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth();
+      selectedDateKey = formatDateKey(now);
+      renderCalendar();
+      renderDayPanel();
+    });
+
+    document.getElementById("quickCheckDayBtn").addEventListener("click", () => {
+      const tab = getActiveTab();
+      const day = getDayData(tab, selectedDateKey);
+      day.quickChecked = !day.quickChecked;
+      saveState();
+      renderAll();
+    });
+
+    // Bottom Navigation
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.view;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        document.getElementById("view" + target.charAt(0).toUpperCase() + target.slice(1)).classList.add("active");
+        renderAll();
+      });
+    });
+
+    // History Filters
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        historyFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderHistory();
+      });
+    });
+
+    // Export / Import / Clear
+    document.getElementById("exportDataBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `notepad-calendar-backup-${formatDateKey(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importDataInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!imported.tabs || !Array.isArray(imported.tabs)) throw new Error("Invalid file");
+          state = imported;
+          saveState();
+          renderAll();
+          alert("Backup restored successfully.");
+        } catch {
+          alert("Could not read that backup file.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("clearAllDataBtn").addEventListener("click", () => {
+      if (!confirm("Erase all tabs and tasks?")) return;
+      state = defaultState();
+      saveState();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
